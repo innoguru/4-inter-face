@@ -1,0 +1,22 @@
+# Project TODO
+
+- [x] Theme configuration (purple/teal brand colors, dark mode)
+- [x] Tab navigation setup (Dashboard, Digital Twin, Knowledge, Achievements)
+- [x] Icon mapping for all tabs
+- [x] Four Fits calculation engine (BMF, CBF, PCF, PMF)
+- [x] Monte Carlo simulation engine (local, 500 iterations)
+- [x] Regression analysis engine (sensitivity, feature importance)
+- [x] App state management with AsyncStorage persistence
+- [x] Knowledge Context Layer (5 entities × 4 slots, auto-detection)
+- [x] Gamification system (XP, levels, streaks)
+- [x] Customer archetype system (Flies/Mice/Rabbits/Moose/Elephants)
+- [x] Startup tier badges (Pony/Centaur/Pegasus/Unicorn)
+- [x] Four Fits mastery badges (Bronze/Silver/Gold/Platinum per fit)
+- [x] Activity badges (First Simulation, Knowledge Guru, Streak Master)
+- [x] Dashboard screen with composite score gauge and fit cards
+- [x] Digital Twin screen with input forms and live scoring
+- [x] Simulation results display (histogram, tornado chart, regression)
+- [x] Knowledge screen with entity cards and slot management
+- [x] Achievements screen with all badge categories
+- [x] Onboarding flow for first-time users
+- [ ] App logo generation and branding
