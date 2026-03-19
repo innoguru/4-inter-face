@@ -53,6 +53,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="agents"
+        options={{
+          title: "Agents",
+          tabBarIcon: ({ color }) => <IconSymbol size={26} name="cpu.fill" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="channels"
+        options={{
+          title: "Channels",
+          tabBarIcon: ({ color }) => <IconSymbol size={26} name="antenna.radiowaves.left.and.right" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="achievements"
         options={{
           title: "Achievements",

@@ -108,6 +108,13 @@ export interface AppState {
   compositeSimulation: SimulationResult | null;
   onboarded: boolean;
   totalSimulations: number;
+  // PumaClaw
+  soul: StartupSoul;
+  agentRuns: AgentRun[];
+  revenueTarget: RevenueTarget;
+  integrations: Integration[];
+  skills: StartupSkill[];
+  computation: ComputationTracker;
 }
 
 // ============================================================
@@ -174,6 +181,13 @@ export const initialState: AppState = {
   compositeSimulation: null,
   onboarded: false,
   totalSimulations: 0,
+  // PumaClaw
+  soul: initialSoul(),
+  agentRuns: [],
+  revenueTarget: initialRevenueTarget(),
+  integrations: initialIntegrations(),
+  skills: initialSkills(),
+  computation: initialComputation(),
 };
 
 // ============================================================
@@ -558,6 +572,322 @@ export function checkAndAwardBadges(state: AppState): AppState {
 
   updated.level = getLevel(updated.xp);
   return updated;
+}
+
+// ============================================================
+// PUMACLAW: STARTUP COMPUTATION PLATFORM
+// ============================================================
+
+// --- Soul System ---
+
+export interface StartupSoul {
+  mission: string;
+  vision: string;
+  values: string[];
+  targetCustomer: string;
+  tone: "bold" | "friendly" | "professional" | "technical";
+  positioning: string;
+  uniqueInsight: string;
+}
+
+// --- Agent System ---
+
+export type AgentType = "problem" | "customer" | "market" | "product" | "gtm" | "business";
+
+export interface AgentStep {
+  id: string;
+  label: string;
+  status: "pending" | "running" | "completed" | "failed";
+  output?: string;
+  hoursUsed: number;
+  completedAt?: string;
+}
+
+export interface AgentRun {
+  id: string;
+  agentType: AgentType;
+  title: string;
+  steps: AgentStep[];
+  ceoReadout?: string;
+  startedAt: string;
+  completedAt?: string;
+  status: "pending" | "running" | "completed";
+  xpEarned: number;
+}
+
+// --- Revenue Tracking ---
+
+export interface RevenueEntry {
+  date: string;
+  amountEur: number;
+  source: string;
+  dealId?: string;
+}
+
+export interface RevenueTarget {
+  targetEur: number;
+  daysTarget: number;
+  startDate: string;
+  entries: RevenueEntry[];
+  currentTotal: number;
+}
+
+// --- Integrations ---
+
+export type IntegrationId = "manus" | "apollo" | "pipedrive";
+
+export interface Integration {
+  id: IntegrationId;
+  name: string;
+  description: string;
+  icon: string;
+  connected: boolean;
+  config: Record<string, string>;
+  lastSyncAt?: string;
+}
+
+// --- Skills Library ---
+
+export type SkillCategory = "research" | "outreach" | "proposal" | "product" | "finance";
+
+export interface StartupSkill {
+  id: string;
+  name: string;
+  description: string;
+  category: SkillCategory;
+  template: string;
+  requiredIntegrations: IntegrationId[];
+  estimatedHours: number;
+  used: boolean;
+  usedAt?: string;
+}
+
+// --- Computation Tracker ---
+
+export interface ComputationTracker {
+  totalHours: number;
+  hoursUsed: number;
+  breakdown: Record<AgentType, number>;
+  startedAt?: string;
+  phase: "not_started" | "onboarding" | "computing" | "completed";
+  founderAnswers: {
+    problem: string;
+    customer: string;
+    revenue: string;
+  };
+}
+
+// --- PumaClaw Defaults ---
+
+export function initialSoul(): StartupSoul {
+  return {
+    mission: "Help founders launch revenue-generating startups without wasted effort",
+    vision: "Become the default startup OS for first-time founders",
+    values: ["Speed", "Simplicity", "Revenue First"],
+    targetCustomer: "First-time founders building B2B products",
+    tone: "bold",
+    positioning: "The only startup framework that computes your launch in 100 hours",
+    uniqueInsight: "Founders waste 90% of time on strategy, not execution",
+  };
+}
+
+export function initialRevenueTarget(): RevenueTarget {
+  return {
+    targetEur: 10000,
+    daysTarget: 15,
+    startDate: new Date().toISOString().split("T")[0],
+    entries: [],
+    currentTotal: 0,
+  };
+}
+
+export function initialIntegrations(): Integration[] {
+  return [
+    {
+      id: "manus",
+      name: "Manus Coding",
+      description: "AI-powered coding assistant for product building and MVP generation",
+      icon: "💻",
+      connected: false,
+      config: { endpoint: "", projectId: "" },
+    },
+    {
+      id: "apollo",
+      name: "Apollo.io",
+      description: "Lead prospecting, sales intelligence, and outreach automation",
+      icon: "🎯",
+      connected: false,
+      config: { apiKey: "", organizationId: "" },
+    },
+    {
+      id: "pipedrive",
+      name: "Pipedrive CRM",
+      description: "Deal pipeline management and relationship tracking",
+      icon: "📊",
+      connected: false,
+      config: { apiKey: "", companyDomain: "" },
+    },
+  ];
+}
+
+export function initialSkills(): StartupSkill[] {
+  return [
+    { id: "S01", name: "Market Research Report", description: "Deep-dive market sizing and competitive landscape analysis", category: "research", template: "Research the market for [startup]. Identify TAM, SAM, SOM, key competitors, and market timing signals.", requiredIntegrations: [], estimatedHours: 4, used: false },
+    { id: "S02", name: "Customer Interview Script", description: "Structured discovery interview for ICP validation", category: "research", template: "Create a 10-question customer interview script for [targetCustomer] to validate [problem].", requiredIntegrations: [], estimatedHours: 2, used: false },
+    { id: "S03", name: "ICP Deep Dive", description: "Identify highest-readiness sub-segment using Apollo data", category: "research", template: "Using Apollo.io, identify the top 100 prospects matching [ICP] in [market]. Filter by company size, tech stack, and buying signals.", requiredIntegrations: ["apollo"], estimatedHours: 3, used: false },
+    { id: "S04", name: "Cold Outreach Sequence", description: "3-touch email + LinkedIn outreach sequence", category: "outreach", template: "Write a 3-email cold outreach sequence for [targetCustomer] addressing [problem]. Include subject lines and personalization hooks.", requiredIntegrations: ["apollo"], estimatedHours: 3, used: false },
+    { id: "S05", name: "LinkedIn Message Template", description: "Connection request + follow-up for founder outreach", category: "outreach", template: "Write a LinkedIn connection message and 2 follow-ups for reaching [targetCustomer] about [positioning].", requiredIntegrations: [], estimatedHours: 1, used: false },
+    { id: "S06", name: "Founder Pilot Outreach Script", description: "Script for recruiting first paid pilot customers", category: "outreach", template: "Write a direct outreach script (email + call) to recruit 5 paid pilot customers at [price] for [product].", requiredIntegrations: [], estimatedHours: 2, used: false },
+    { id: "S07", name: "Proposal Template", description: "Professional proposal for pilot or paid POC", category: "proposal", template: "Create a 2-page proposal for [startup] targeting [customer] for a [duration] pilot at [price]. Include ROI projections.", requiredIntegrations: [], estimatedHours: 3, used: false },
+    { id: "S08", name: "ROI Calculator", description: "Interactive ROI model to justify purchase decision", category: "proposal", template: "Build an ROI calculator showing how [product] delivers [outcome] worth [value] to [targetCustomer].", requiredIntegrations: [], estimatedHours: 2, used: false },
+    { id: "S09", name: "Pitch Deck Outline", description: "10-slide investor/customer pitch structure", category: "proposal", template: "Create a 10-slide pitch deck outline for [startup]: problem, solution, market, product, traction, team, ask.", requiredIntegrations: [], estimatedHours: 4, used: false },
+    { id: "S10", name: "MVP Spec Document", description: "Technical spec for Manus to build your MVP", category: "product", template: "Write a technical spec for an MVP that solves [problem] for [targetCustomer]. Include user stories, API design, and data models. Use Manus to generate the codebase.", requiredIntegrations: ["manus"], estimatedHours: 5, used: false },
+    { id: "S11", name: "Tech Stack Recommendation", description: "AI-recommended tech stack for your MVP", category: "product", template: "Recommend the optimal tech stack for [product] targeting [targetCustomer]. Consider build speed, scalability, and cost.", requiredIntegrations: ["manus"], estimatedHours: 2, used: false },
+    { id: "S12", name: "Unit Economics Model", description: "LTV, CAC, payback period, and gross margin model", category: "finance", template: "Build a unit economics model for [startup] with ARPU [arpu], estimated CAC [cac], retention [retention], and gross margin [margin].", requiredIntegrations: [], estimatedHours: 3, used: false },
+    { id: "S13", name: "15-Day Revenue Sprint Plan", description: "Week-by-week plan to hit €10K in 15 days", category: "finance", template: "Create a 15-day revenue sprint plan for [startup] to reach €10K. Include daily tasks, pipeline stages in Pipedrive, and go/no-go checkpoints.", requiredIntegrations: ["pipedrive"], estimatedHours: 4, used: false },
+    { id: "S14", name: "Deal Stage Tracker", description: "Pipedrive pipeline configuration for early deals", category: "finance", template: "Configure a Pipedrive pipeline with stages: Prospect → Contacted → Demo → Proposal → Negotiation → Won/Lost. Set up for [startup].", requiredIntegrations: ["pipedrive"], estimatedHours: 2, used: false },
+    { id: "S15", name: "Pricing Experiment Design", description: "A/B pricing test design for first 15 days", category: "finance", template: "Design 2 pricing experiments for [product]: one anchored at [price1] and one at [price2]. Include hypothesis, metrics, and success criteria.", requiredIntegrations: [], estimatedHours: 3, used: false },
+  ];
+}
+
+export function initialComputation(): ComputationTracker {
+  return {
+    totalHours: 100,
+    hoursUsed: 0,
+    breakdown: { problem: 0, customer: 0, market: 0, product: 0, gtm: 0, business: 0 },
+    startedAt: undefined,
+    phase: "not_started",
+    founderAnswers: { problem: "", customer: "", revenue: "" },
+  };
+}
+
+// --- Agent Workflow Definitions ---
+
+const AGENT_WORKFLOWS: Record<AgentType, { label: string; hoursUsed: number; output: string }[]> = {
+  problem: [
+    { label: "Problem statement generation", hoursUsed: 2, output: "Core problem articulated as a clear, quantifiable pain statement for the target customer." },
+    { label: "Root cause analysis", hoursUsed: 2, output: "3-level root cause tree identifying systemic vs. symptomatic causes." },
+    { label: "Pain point quantification", hoursUsed: 3, output: "Pain quantified: time lost, money wasted, and frequency of occurrence." },
+    { label: "Competitor gap analysis", hoursUsed: 3, output: "Gap map showing where existing solutions fail and where the opportunity lies." },
+    { label: "Problem validation readout", hoursUsed: 2, output: "CEO readout: problem is real, urgent, and underserved. Green light to proceed." },
+  ],
+  customer: [
+    { label: "ICP definition", hoursUsed: 3, output: "Ideal Customer Profile defined: industry, company size, role, tech stack, buying triggers." },
+    { label: "Customer segmentation", hoursUsed: 3, output: "3 customer segments ranked by readiness, pain intensity, and procurement speed." },
+    { label: "Buyer persona creation", hoursUsed: 3, output: "Primary persona built with goals, fears, success metrics, and communication preferences." },
+    { label: "Procurement friction analysis", hoursUsed: 3, output: "Procurement blockers identified: legal, budget, IT, and champion availability." },
+    { label: "High-readiness sub-ICP identification", hoursUsed: 3, output: "Narrowed to highest-readiness sub-ICP for 15-day revenue sprint." },
+  ],
+  market: [
+    { label: "Market size (TAM/SAM/SOM)", hoursUsed: 4, output: "TAM: €500M, SAM: €50M, SOM: €5M. Bottoms-up validated via Apollo.io data." },
+    { label: "Market timing analysis", hoursUsed: 3, output: "3 tailwinds confirmed: regulatory shift, tech enablement, behaviour change." },
+    { label: "Competitive landscape", hoursUsed: 4, output: "8 competitors mapped on a 2×2: price vs. completeness. White space identified." },
+    { label: "Market entry strategy", hoursUsed: 4, output: "Beachhead market selected. Entry through outbound to top 50 accounts recommended." },
+  ],
+  product: [
+    { label: "MVP feature definition", hoursUsed: 4, output: "5 must-have features scoped. 12 nice-to-haves deferred. Acceptance criteria written." },
+    { label: "Manus code generation kickoff", hoursUsed: 5, output: "Manus spec submitted. Estimated 48h to working prototype with core flows." },
+    { label: "Tech stack selection", hoursUsed: 3, output: "Stack: Next.js + Supabase + Stripe. Chosen for speed, cost, and founder familiarity." },
+    { label: "Product roadmap", hoursUsed: 3, output: "3-sprint roadmap: Sprint 1 (MVP), Sprint 2 (feedback loop), Sprint 3 (scale hooks)." },
+    { label: "Demo/prototype outline", hoursUsed: 3, output: "Demo script with 5 wow moments for sales calls. Recorded loom draft available." },
+  ],
+  gtm: [
+    { label: "GTM Parameters & Gates", hoursUsed: 3, output: "GTM gates set: ≥3 paying pilots, €667 MRR per day, NPS ≥30." },
+    { label: "Positioning", hoursUsed: 2, output: "Positioning locked: fastest way to [outcome] for [customer] without [pain]." },
+    { label: "Channel Portfolio + Motion Compatibility", hoursUsed: 3, output: "Primary: Outbound via Apollo. Secondary: Content + LinkedIn. Motion: Sales-led." },
+    { label: "Product Motion + Funnel Architecture", hoursUsed: 3, output: "Funnel: Cold outreach → Demo → Pilot proposal → Paid pilot → Expansion." },
+    { label: "Funnel + Motion Visualization", hoursUsed: 3, output: "Visual funnel with conversion rates: 5% cold→demo, 40% demo→pilot, 70% pilot→paid." },
+    { label: "Campaign Plan + Pricing Experiments", hoursUsed: 3, output: "8-week outbound campaign. Pricing: €2.5K pilot / €1.2K/mo SaaS. A/B test live." },
+    { label: "Validation (Digital Twin + Fit & Validity Scores)", hoursUsed: 3, output: "PMF: 75%, PCF: 64%, CBF: 61%, BMF: 63%. Business model not yet efficient — fix pricing." },
+  ],
+  business: [
+    { label: "Revenue model design", hoursUsed: 4, output: "Model: Paid pilot (€2.5K) → Monthly SaaS (€1.2K/mo). LTV: €14.4K, CAC: €800, Payback: 0.7mo." },
+    { label: "15-day sprint planning", hoursUsed: 4, output: "Day 1-5: Outreach to 100 prospects. Day 6-10: 5 demos. Day 11-15: 3 pilots signed = €7.5K." },
+    { label: "Apollo.io prospecting setup", hoursUsed: 4, output: "Apollo sequence configured: 3-touch email + LinkedIn. 100 prospects loaded and verified." },
+    { label: "Pipedrive pipeline configuration", hoursUsed: 4, output: "Pipedrive pipeline live: 6 stages, automation triggers, and revenue tracking enabled." },
+    { label: "€10K MRR roadmap", hoursUsed: 4, output: "Path to €10K: 4 pilots at €2.5K = €10K in 15 days. Requires 8 demos from 80 outreach contacts." },
+  ],
+};
+
+export function getAgentWorkflow(agentType: AgentType): AgentStep[] {
+  return AGENT_WORKFLOWS[agentType].map((step, idx) => ({
+    id: `${agentType}_step_${idx}`,
+    label: step.label,
+    status: "pending" as const,
+    output: step.output,
+    hoursUsed: step.hoursUsed,
+  }));
+}
+
+export function generateCEOReadout(run: AgentRun, soul: StartupSoul): string {
+  const completedSteps = run.steps.filter(s => s.status === "completed");
+  const agentNames: Record<AgentType, string> = {
+    problem: "Problem", customer: "Customer", market: "Market",
+    product: "Product", gtm: "GTM", business: "Business",
+  };
+
+  const agentName = agentNames[run.agentType];
+  const toneOpeners: Record<string, string> = {
+    bold: "The verdict is clear:",
+    friendly: "Here's what we found:",
+    professional: "Based on the analysis:",
+    technical: "Data synthesis complete:",
+  };
+  const opener = toneOpeners[soul.tone] || "Analysis complete:";
+
+  let readout = `**${agentName} Agent — CEO Readout**\n\n`;
+  readout += `${opener}\n\n`;
+
+  if (completedSteps.length === 0) {
+    readout += `${agentName} analysis is in progress. No steps completed yet.`;
+    return readout;
+  }
+
+  readout += completedSteps.map(s => `• **${s.label}**: ${s.output || "Completed."}`).join("\n\n");
+
+  const totalHours = completedSteps.reduce((sum, s) => sum + s.hoursUsed, 0);
+  readout += `\n\n---\n**Hours used:** ${totalHours}h | **Steps complete:** ${completedSteps.length}/${run.steps.length}`;
+
+  const suggestions: Record<AgentType, string[]> = {
+    problem: ["Validate with 5 customer interviews", "Run competitor gap analysis simulation", "Quantify pain in euros/hours"],
+    customer: ["Build the founder outreach scripts for the £2,500 Live Pilot", "Define the highest-readiness sub-ICP", "Map procurement blockers to objection handlers"],
+    market: ["Design the proposal template and ROI calculator", "Identify top 50 outreach accounts in Apollo", "Define market entry sequence"],
+    product: ["Submit MVP spec to Manus for code generation", "Record demo Loom video", "Set up staging environment"],
+    gtm: ["Build the exact founder outreach scripts for the pilot", "Turn this into a week-by-week operating plan", "Help define the highest-readiness sub-ICP"],
+    business: ["Configure Pipedrive pipeline stages", "Launch Apollo.io outreach sequence", "Run first 15-day sprint review"],
+  };
+
+  readout += `\n\n**Suggested next steps:**\n`;
+  (suggestions[run.agentType] || []).forEach((s, i) => {
+    readout += `${i + 1}. ${s}\n`;
+  });
+
+  return readout;
+}
+
+export function getRevenueProgress(target: RevenueTarget): number {
+  return Math.min(target.currentTotal / target.targetEur, 1);
+}
+
+export function getDaysRemaining(target: RevenueTarget): number {
+  const start = new Date(target.startDate);
+  const end = new Date(start.getTime() + target.daysTarget * 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const remaining = Math.ceil((end.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+  return Math.max(0, remaining);
+}
+
+export function getDailyRunRate(target: RevenueTarget): number {
+  const daysElapsed = target.daysTarget - getDaysRemaining(target);
+  if (daysElapsed <= 0) return 0;
+  return target.currentTotal / daysElapsed;
+}
+
+export function getRequiredDailyRate(target: RevenueTarget): number {
+  const daysLeft = getDaysRemaining(target);
+  if (daysLeft <= 0) return 0;
+  const remaining = target.targetEur - target.currentTotal;
+  return remaining / daysLeft;
 }
 
 // ============================================================
