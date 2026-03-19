@@ -4,7 +4,9 @@ import {
   calculateBMF, calculateCBF, calculatePCF, calculatePMF,
   runSimulation, checkAndAwardBadges, getLevel,
   detectKnowledgeEntity, generateKnowledgeChunk, addKnowledgeToSlot,
+  getAgentWorkflow, generateCEOReadout,
   FitType, BMFInputs, CBFInputs, PCFInputs, PMFInputs,
+  StartupSoul, AgentType, RevenueEntry, IntegrationId, ComputationTracker,
 } from "./store";
 
 type Action =
@@ -19,7 +21,17 @@ type Action =
   | { type: "ADD_XP"; payload: number }
   | { type: "UPDATE_STREAK" }
   | { type: "SET_ONBOARDED" }
-  | { type: "EDIT_KNOWLEDGE_SLOT"; payload: { entity: string; slotIdx: number; content: string } };
+  | { type: "EDIT_KNOWLEDGE_SLOT"; payload: { entity: string; slotIdx: number; content: string } }
+  // PumaClaw actions
+  | { type: "UPDATE_SOUL"; payload: Partial<StartupSoul> }
+  | { type: "START_AGENT_RUN"; payload: AgentType }
+  | { type: "ADVANCE_AGENT_STEP"; payload: { runId: string; stepId: string } }
+  | { type: "COMPLETE_AGENT_RUN"; payload: string }
+  | { type: "LOG_REVENUE"; payload: RevenueEntry }
+  | { type: "UPDATE_INTEGRATION"; payload: { id: IntegrationId; connected: boolean; config?: Record<string, string> } }
+  | { type: "USE_SKILL"; payload: string }
+  | { type: "UPDATE_FOUNDER_ANSWERS"; payload: Partial<ComputationTracker["founderAnswers"]> }
+  | { type: "START_COMPUTATION" };
 
 function reducer(state: AppState, action: Action): AppState {
   let next = { ...state };
@@ -143,6 +155,150 @@ function reducer(state: AppState, action: Action): AppState {
         return { ...k, slots };
       });
       next.xp += 15;
+      break;
+    }
+
+    // --- PumaClaw ---
+
+    case "UPDATE_SOUL":
+      next.soul = { ...next.soul, ...action.payload };
+      break;
+
+    case "START_AGENT_RUN": {
+      const agentType = action.payload;
+      const agentTitles: Record<AgentType, string> = {
+        problem: "Problem: Validation",
+        customer: "Customer: ICP Discovery",
+        market: "Market: Selection",
+        product: "Product: MVP Spec",
+        gtm: "GTM: Pilot Validation",
+        business: "Business: Revenue Sprint",
+      };
+      const runId = `run_${agentType}_${Date.now()}`;
+      const steps = getAgentWorkflow(agentType).map(s => ({ ...s, status: "pending" as const }));
+      // Mark first step as running
+      if (steps.length > 0) steps[0].status = "running";
+      const newRun = {
+        id: runId,
+        agentType,
+        title: agentTitles[agentType],
+        steps,
+        startedAt: new Date().toISOString(),
+        status: "running" as const,
+        xpEarned: 0,
+      };
+      next.agentRuns = [newRun, ...next.agentRuns];
+      // Start computation if not started
+      if (next.computation.phase === "not_started" || next.computation.phase === "onboarding") {
+        next.computation = {
+          ...next.computation,
+          phase: "computing",
+          startedAt: next.computation.startedAt || new Date().toISOString(),
+        };
+      }
+      next.xp += 10;
+      break;
+    }
+
+    case "ADVANCE_AGENT_STEP": {
+      const { runId, stepId } = action.payload;
+      next.agentRuns = next.agentRuns.map(run => {
+        if (run.id !== runId) return run;
+        const steps = run.steps.map(s => ({ ...s }));
+        const idx = steps.findIndex(s => s.id === stepId);
+        if (idx < 0) return run;
+        steps[idx].status = "completed";
+        steps[idx].completedAt = new Date().toISOString();
+        // Start next step
+        if (idx + 1 < steps.length) steps[idx + 1].status = "running";
+        const hoursAdded = steps[idx].hoursUsed;
+        // Regenerate CEO readout
+        const updatedRun = { ...run, steps };
+        updatedRun.ceoReadout = generateCEOReadout(updatedRun, next.soul);
+        next.computation = {
+          ...next.computation,
+          hoursUsed: next.computation.hoursUsed + hoursAdded,
+          breakdown: {
+            ...next.computation.breakdown,
+            [run.agentType]: (next.computation.breakdown[run.agentType] || 0) + hoursAdded,
+          },
+        };
+        next.xp += 5;
+        return updatedRun;
+      });
+      break;
+    }
+
+    case "COMPLETE_AGENT_RUN": {
+      const runId = action.payload;
+      next.agentRuns = next.agentRuns.map(run => {
+        if (run.id !== runId) return run;
+        const steps = run.steps.map(s => ({
+          ...s,
+          status: "completed" as const,
+          completedAt: s.completedAt || new Date().toISOString(),
+        }));
+        const completedRun = { ...run, steps, status: "completed" as const, completedAt: new Date().toISOString() };
+        completedRun.ceoReadout = generateCEOReadout(completedRun, next.soul);
+        return completedRun;
+      });
+      next.xp += 150;
+      break;
+    }
+
+    case "LOG_REVENUE": {
+      const entry = action.payload;
+      next.revenueTarget = {
+        ...next.revenueTarget,
+        entries: [...next.revenueTarget.entries, entry],
+        currentTotal: next.revenueTarget.currentTotal + entry.amountEur,
+      };
+      next.xp += 50;
+      break;
+    }
+
+    case "UPDATE_INTEGRATION": {
+      const { id, connected, config } = action.payload;
+      next.integrations = next.integrations.map(integ =>
+        integ.id === id
+          ? { ...integ, connected, config: config ? { ...integ.config, ...config } : integ.config, lastSyncAt: connected ? new Date().toISOString() : integ.lastSyncAt }
+          : integ
+      );
+      if (connected) next.xp += 25;
+      break;
+    }
+
+    case "USE_SKILL": {
+      const skillId = action.payload;
+      next.skills = next.skills.map(s =>
+        s.id === skillId ? { ...s, used: true, usedAt: new Date().toISOString() } : s
+      );
+      next.xp += 20;
+      break;
+    }
+
+    case "UPDATE_FOUNDER_ANSWERS": {
+      next.computation = {
+        ...next.computation,
+        founderAnswers: { ...next.computation.founderAnswers, ...action.payload },
+      };
+      // Move to onboarding phase if not yet started
+      if (next.computation.phase === "not_started") {
+        next.computation.phase = "onboarding";
+      }
+      break;
+    }
+
+    case "START_COMPUTATION": {
+      const { problem, customer, revenue } = next.computation.founderAnswers;
+      if (problem && customer && revenue) {
+        next.computation = {
+          ...next.computation,
+          phase: "computing",
+          startedAt: new Date().toISOString(),
+        };
+        next.xp += 50;
+      }
       break;
     }
   }
