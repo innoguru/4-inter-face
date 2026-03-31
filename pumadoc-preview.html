@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PumaDoc — Founder GTM App</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0F0F1A;
+    --surface:   #1A1A2E;
+    --border:    #2A2A40;
+    --fg:        #F0F0F5;
+    --muted:     #6C6C80;
+    --primary:   #A29BFE;
+    --success:   #00B894;
+    --warning:   #FDCB6E;
+    --error:     #FF8A8A;
+    --teal:      #00D2D3;
+    --purple:    #6C5CE7;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 0 0 60px;
+  }
+
+  .screen {
+    width: 100%;
+    max-width: 420px;
+    padding: 20px 16px 40px;
+  }
+
+  /* ── Tab bar ── */
+  .tabbar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    height: 60px;
+    align-items: flex-start;
+    padding-top: 8px;
+    z-index: 100;
+  }
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    opacity: 0.45;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .tab.active { opacity: 1; color: var(--primary); }
+  .tab svg { width: 22px; height: 22px; fill: currentColor; }
+
+  /* ── Typography ── */
+  .page-title   { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .page-sub     { font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 3px; }
+  .section-title { font-size: 16px; font-weight: 700; margin-top: 24px; margin-bottom: 4px; }
+  .section-sub  { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 8px;
+  }
+
+  /* ── Progress bar ── */
+  .bar-bg {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 8px;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+
+  /* ── Hero card ── */
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .hero-revenue { font-size: 40px; font-weight: 800; color: var(--success); letter-spacing: -1px; }
+  .hero-subtext { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .countdown-badge {
+    background: #FDCB6E20;
+    color: var(--warning);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .bar-labels { display: flex; justify-content: space-between; margin-top: 6px; }
+  .bar-label  { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .bar-label.highlight { color: var(--success); font-weight: 700; }
+
+  /* ── Agent cards ── */
+  .agent-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .agent-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .agent-badge  {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .agent-info { flex: 1; min-width: 0; }
+  .agent-name     { font-size: 13px; font-weight: 700; }
+  .agent-subtitle { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .agent-action   { font-size: 11px; color: var(--muted); margin-top: 3px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent-status-col { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; min-width: 64px; }
+  .status-dot  { width: 8px; height: 8px; border-radius: 4px; margin-bottom: 3px; }
+  .status-chip { font-size: 11px; font-weight: 700; }
+  .iter-count  { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .progress-pct { font-size: 10px; font-weight: 600; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; }
+
+  /* ── Sprint card ── */
+  .sprint-header { display: flex; justify-content: space-between; align-items: center; }
+  .sprint-label  { font-size: 13px; font-weight: 700; }
+  .sprint-badge  {
+    background: #FDCB6E20; color: var(--warning);
+    font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 12px;
+  }
+  .sprint-pct { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* ── Revenue timeline ── */
+  .milestone-track { display: flex; align-items: center; height: 20px; }
+  .milestone-item  { flex: 1; display: flex; align-items: center; }
+  .milestone-node  { width: 14px; height: 14px; border-radius: 7px; flex-shrink: 0; z-index: 1; }
+  .milestone-line  { flex: 1; height: 3px; margin: 0 -1px; }
+  .milestone-labels { display: flex; margin-top: 6px; }
+  .milestone-label-item { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .m-day    { font-size: 10px; font-weight: 700; }
+  .m-target { font-size: 9px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+
+  .stat-row   { display: flex; margin-top: 16px; }
+  .stat-item  { flex: 1; }
+  .stat-item.center { text-align: center; }
+  .stat-value { font-size: 16px; font-weight: 800; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  /* ── Artifact rows ── */
+  .artifact-row {
+    display: flex; align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .artifact-row:last-child { border-bottom: none; }
+  .artifact-emoji { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; margin-right: 8px; }
+  .artifact-info  { flex: 1; min-width: 0; margin-right: 8px; }
+  .artifact-name  { font-size: 13px; font-weight: 600; }
+  .artifact-meta  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .artifact-chip  { padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+
+  /* ── Integration tiles ── */
+  .integration-row { display: flex; gap: 10px; margin-top: 8px; }
+  .integration-tile {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .int-emoji  { font-size: 24px; margin-bottom: 8px; }
+  .int-name   { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .int-status { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .int-dot    { width: 7px; height: 7px; border-radius: 4px; }
+  .int-status-text { font-size: 11px; font-weight: 700; }
+  .int-detail { font-size: 11px; color: var(--muted); }
+
+  /* ── Page header ── */
+  .page-header { padding-top: 8px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-title">PumaDoc 🚀</div>
+    <div class="page-sub">AI-Powered GTM in 24h · €10K in 15 Days</div>
+  </div>
+
+  <!-- Hero Revenue Card -->
+  <div class="hero-card">
+    <div class="hero-top">
+      <div>
+        <div class="hero-revenue">€2,950</div>
+        <div class="hero-subtext">of €10,000 target · Day 7 of 15</div>
+      </div>
+      <div class="countdown-badge">⏱ 8d left</div>
+    </div>
+    <div class="bar-bg" style="margin-top:12px">
+      <div class="bar-fill" style="width:29.5%; background:var(--success)"></div>
+    </div>
+    <div class="bar-labels">
+      <span class="bar-label">€0</span>
+      <span class="bar-label highlight">30% to goal</span>
+      <span class="bar-label">€10K</span>
+    </div>
+  </div>
+
+  <!-- Agent Pipeline -->
+  <div class="section-title">Agent Pipeline</div>
+  <div class="section-sub">5 self-evolving agents · active inference loop</div>
+
+  <!-- Agent 1 -->
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-badge" style="background:#6C5CE720">🧠</div>
+      <div class="agent-info">
+        <div class="agent-name">Deep Learning Agent</div>
+        <div class="agent-subtitle">Active inference · market signals</div>
+        <div class="agent-action">→ Processed 1,204 market signals</div>
+      </div>
+      <div class="agent-status-col">
+        <div class="status-dot pulse" style="background:var(--primary)"></div>
+        <div class="status-chip" style="color:var(--primary)">Active</div>
+        <div class="iter-count">47 cycles</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:87%; background:#6C5CE7"></div></div>
+    <div class="progress-pct">87% complete</div>
+  </div>
+
+  <!-- Agent 2 -->
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-badge" style="background:#00D2D320">📄</div>
+      <div class="agent-info">
+        <div class="agent-name">GTM Artifact Agent</div>
+        <div class="agent-subtitle">Generating go-to-market documents</div>
+        <div class="agent-action">→ Drafted ICP v3 — 98% confidence</div>
+      </div>
+      <div class="agent-status-col">
+        <div class="status-dot pulse" style="background:var(--teal); animation-delay:0.2s"></div>
+        <div class="status-chip" style="color:var(--teal)">Active</div>
+        <div class="iter-count">23 cycles</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:62%; background:#00D2D3"></div></div>
+    <div class="progress-pct">62% complete</div>
+  </div>
+
+  <!-- Agent 3 -->
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-badge" style="background:#00B89420">⚡</div>
+      <div class="agent-info">
+        <div class="agent-name">Codex Agent</div>
+        <div class="agent-subtitle">Coding product integrations</div>
+        <div class="agent-action">→ Apollo webhook deployed</div>
+      </div>
+      <div class="agent-status-col">
+        <div class="status-dot" style="background:var(--success); opacity:1"></div>
+        <div class="status-chip" style="color:var(--success)">Done ✓</div>
+        <div class="iter-count">12 cycles</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:100%; background:#00B894"></div></div>
+    <div class="progress-pct">100% complete</div>
+  </div>
+
+  <!-- Agent 4 -->
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-badge" style="background:#FDCB6E20">🎯</div>
+      <div class="agent-info">
+        <div class="agent-name">Apollo.io Agent</div>
+        <div class="agent-subtitle">Setting up outreach workspace</div>
+        <div class="agent-action">→ Importing 3,400 ICP-matched contacts</div>
+      </div>
+      <div class="agent-status-col">
+        <div class="status-dot pulse" style="background:var(--warning); animation-delay:0.4s"></div>
+        <div class="status-chip" style="color:var(--warning)">Active</div>
+        <div class="iter-count">8 cycles</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:44%; background:#FDCB6E"></div></div>
+    <div class="progress-pct">44% complete</div>
+  </div>
+
+  <!-- Agent 5 -->
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-badge" style="background:#FF6B6B20">🔄</div>
+      <div class="agent-info">
+        <div class="agent-name">Evolution Agent</div>
+        <div class="agent-subtitle">Self-improving based on outcomes</div>
+        <div class="agent-action">→ Awaiting first conversion signal</div>
+      </div>
+      <div class="agent-status-col">
+        <div class="status-dot" style="background:var(--muted); opacity:1"></div>
+        <div class="status-chip" style="color:var(--muted)">Queued</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" style="width:0%; background:#FF6B6B"></div></div>
+    <div class="progress-pct">0% complete</div>
+  </div>
+
+  <!-- 24h Artifact Sprint -->
+  <div class="section-title">24h Artifact Sprint</div>
+  <div class="card">
+    <div class="sprint-header">
+      <div class="sprint-label">4 of 8 artifacts complete</div>
+      <div class="sprint-badge">18h elapsed</div>
+    </div>
+    <div class="bar-bg" style="margin-top:10px">
+      <div class="bar-fill" style="width:50%; background:var(--teal)"></div>
+    </div>
+    <div class="sprint-pct">50% of sprint complete · 6h remaining</div>
+  </div>
+
+  <!-- Revenue Timeline -->
+  <div class="section-title">Revenue Timeline — 15 Days</div>
+  <div class="card">
+    <div class="milestone-track">
+      <!-- D1 reached -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--success)"></div>
+        <div class="milestone-line" style="background:var(--success)"></div>
+      </div>
+      <!-- D3 reached -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--success)"></div>
+        <div class="milestone-line" style="background:var(--success)"></div>
+      </div>
+      <!-- D5 reached -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--success)"></div>
+        <div class="milestone-line" style="background:var(--success)"></div>
+      </div>
+      <!-- D7 current -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--warning); box-shadow: 0 0 0 3px #FDCB6E40"></div>
+        <div class="milestone-line" style="background:var(--border)"></div>
+      </div>
+      <!-- D10 future -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--border)"></div>
+        <div class="milestone-line" style="background:var(--border)"></div>
+      </div>
+      <!-- D12 future -->
+      <div class="milestone-item">
+        <div class="milestone-node" style="background:var(--border)"></div>
+        <div class="milestone-line" style="background:var(--border)"></div>
+      </div>
+      <!-- D15 future (no line after) -->
+      <div class="milestone-item" style="flex:0">
+        <div class="milestone-node" style="background:var(--border)"></div>
+      </div>
+    </div>
+    <div class="milestone-labels">
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--success)">D1</div>
+        <div class="m-target">€0</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--success)">D3</div>
+        <div class="m-target">€500</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--success)">D5</div>
+        <div class="m-target">€1.5K</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--warning)">D7</div>
+        <div class="m-target">€3K</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--muted)">D10</div>
+        <div class="m-target">€6K</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--muted)">D12</div>
+        <div class="m-target">€8K</div>
+      </div>
+      <div class="milestone-label-item">
+        <div class="m-day" style="color:var(--muted)">D15</div>
+        <div class="m-target">€10K</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-item">
+        <div class="stat-value">€0</div>
+        <div class="stat-label">Started</div>
+      </div>
+      <div class="stat-item center">
+        <div class="stat-value" style="color:var(--warning)">€2,950</div>
+        <div class="stat-label">Today</div>
+      </div>
+      <div class="stat-item" style="text-align:right">
+        <div class="stat-value" style="color:var(--success)">€10K</div>
+        <div class="stat-label">Goal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generated Artifacts -->
+  <div class="section-title">Generated Artifacts</div>
+  <div class="card" style="padding:0; overflow:hidden">
+    <div class="artifact-row">
+      <div class="artifact-emoji">👤</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Ideal Customer Profile (ICP)</div>
+        <div class="artifact-meta">2,840 words · 2h ago</div>
+      </div>
+      <div class="artifact-chip" style="background:#00B89420; color:var(--success)">Done ✓</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">📊</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Pitch Deck (12 slides)</div>
+        <div class="artifact-meta">1,200 words · 3h ago</div>
+      </div>
+      <div class="artifact-chip" style="background:#00B89420; color:var(--success)">Done ✓</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">✉️</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Cold Email Sequence (5 steps)</div>
+        <div class="artifact-meta">950 words · 4h ago</div>
+      </div>
+      <div class="artifact-chip" style="background:#00B89420; color:var(--success)">Done ✓</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">🗺️</div>
+      <div class="artifact-info">
+        <div class="artifact-name">GTM Playbook</div>
+      </div>
+      <div class="artifact-chip" style="background:#FDCB6E20; color:var(--warning)">Generating…</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">💬</div>
+      <div class="artifact-info">
+        <div class="artifact-name">LinkedIn Outreach Templates</div>
+      </div>
+      <div class="artifact-chip" style="background:#2A2A40; color:var(--muted)">Pending</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">📈</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Pricing Strategy Doc</div>
+      </div>
+      <div class="artifact-chip" style="background:#2A2A40; color:var(--muted)">Pending</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">🔧</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Apollo.io Workspace Config</div>
+        <div class="artifact-meta">420 words · 1h ago</div>
+      </div>
+      <div class="artifact-chip" style="background:#00B89420; color:var(--success)">Done ✓</div>
+    </div>
+    <div class="artifact-row">
+      <div class="artifact-emoji">📣</div>
+      <div class="artifact-info">
+        <div class="artifact-name">Sales Call Script v1</div>
+      </div>
+      <div class="artifact-chip" style="background:#2A2A40; color:var(--muted)">Pending</div>
+    </div>
+  </div>
+
+  <!-- Integrations -->
+  <div class="section-title">Integrations</div>
+  <div class="integration-row">
+    <div class="integration-tile">
+      <div class="int-emoji">⚡</div>
+      <div class="int-name">Codex / GPT-4o</div>
+      <div class="int-status">
+        <div class="int-dot" style="background:var(--success)"></div>
+        <div class="int-status-text" style="color:var(--success)">Connected</div>
+      </div>
+      <div class="int-detail">12 functions deployed</div>
+    </div>
+    <div class="integration-tile">
+      <div class="int-emoji">🎯</div>
+      <div class="int-name">Apollo.io</div>
+      <div class="int-status">
+        <div class="int-dot pulse" style="background:var(--warning)"></div>
+        <div class="int-status-text" style="color:var(--warning)">Configuring</div>
+      </div>
+      <div class="int-detail">3,400 contacts syncing</div>
+    </div>
+  </div>
+
+</div><!-- /screen -->
+
+<!-- Tab bar -->
+<div class="tabbar">
+  <div class="tab">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    Dashboard
+  </div>
+  <div class="tab">
+    <svg viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18-.21 0-.41-.06-.57-.18l-7.9-4.44A1 1 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18.21 0 .41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9z"/></svg>
+    Digital Twin
+  </div>
+  <div class="tab">
+    <svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V6h10v2z"/></svg>
+    Knowledge
+  </div>
+  <div class="tab">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
+    Achievements
+  </div>
+  <div class="tab active">
+    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    PumaDoc
+  </div>
+</div>
+</body>
+</html>
