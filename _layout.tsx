@@ -59,6 +59,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="trophy.fill" color={color} />,
         }}
       />
+      <Tabs.Screen
+        name="pumadoc"
+        options={{
+          title: "PumaDoc",
+          tabBarIcon: ({ color }) => <IconSymbol size={26} name="paperplane.fill" color={color} />,
+        }}
+      />
     </Tabs>
   );
 }
